@@ -1102,14 +1102,12 @@ class F11_MWGC(BaseExtModel):
         # get the tabulated information
         data_path = pkg_resources.resource_filename("dust_extinction", "data/")
 
-        a = Table.read(data_path + "fritz11_galcenter.dat", format="ascii.commented_header")
+        a = Table.read(data_path + "F11_MWGC.dat", format="ascii.commented_header")
 
         self.obsdata_x = 1.0 / a["wave"].data
-        # ext is total extinction to GalCenter
-        # A(K) = 2.42
+        # ext is A(lambda)/A(K)
         # A(K)/A(V) = 0.112 (F19, R(V) = 3.1)
-        self.obsdata_axav = 0.112 * a["ext"].data / 2.42
-        self.obsdata_axav_unc = 0.112 * a["unc"].data / 2.42
+        self.obsdata_axav = 0.112 * a["ext"].data
 
         # accuracy of the observed data based on published table
         self.obsdata_tolerance = 1e-6
