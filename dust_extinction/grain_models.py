@@ -257,4 +257,4 @@ class D03_MWRV55(D03_Base):
 
     def __init__(self, **kwargs):
 
-        super().__init__("kext_albedo_WD_MW_5.5A_30_D03.dat", **kwargs)
+        super().__init__("kext_albedo_WD_MW_5.5_30_D03.dat", **kwargs)
