@@ -14,20 +14,8 @@ x_range_FM90 = [1.0 / 0.32, 1.0 / 0.0912]
 x_range_P92 = [1.0 / 1e3, 1.0 / 1e-3]
 
 
-def _curve_F99_method(
-    in_x,
-    Rv,
-    C1,
-    C2,
-    C3,
-    C4,
-    xo,
-    gamma,
-    optnir_axav_x,
-    optnir_axav_y,
-    valid_x_range,
-    model_name,
-):
+def _curve_F99_method(in_x, Rv, C1, C2, C3, C4, xo, gamma, optnir_axav_x,
+    optnir_axav_y, valid_x_range, model_name):
     """
     Function to return extinction using F99 method
 
@@ -81,59 +69,43 @@ def _curve_F99_method(
     # check that the wavenumbers are within the defined range
     _test_valid_x_range(x, valid_x_range, model_name)
 
-    # initialize extinction curve storage
+    # initialize the extinction curve
     axav = np.zeros(len(x))
 
-    # x value above which FM90 parametrization used
-    x_cutval_uv = 10000.0 / 2700.0
+    # separate UV and optical/NIR regions
+    # UV region uses FM90 parameterization
+    uv_indxs = np.where(x >= 3.3)  # approximately 3030 Angstroms and shorter
+    opt_indxs = np.where(x < 3.3)   # longer than 3030 Angstroms
 
-    # required UV points for spline interpolation
-    x_splineval_uv = 10000.0 / np.array([2700.0, 2600.0])
+    # UV region: use FM90 parameterization
+    if len(uv_indxs[0]) > 0:
+        x_uv = x[uv_indxs]
+        
+        # linear term
+        exvebv_uv = C1 + C2 * x_uv
 
-    # UV points in input x
-    indxs_uv, = np.where(x >= x_cutval_uv)
+        # bump term
+        x2_uv = x_uv ** 2
+        exvebv_uv += C3 * (x2_uv / ((x2_uv - xo ** 2) ** 2 + x2_uv * (gamma ** 2)))
 
-    # add in required spline points, otherwise just spline points
-    if len(indxs_uv) > 0:
-        xuv = np.concatenate([x_splineval_uv, x[indxs_uv]])
-    else:
-        xuv = x_splineval_uv
+        # FUV rise term
+        fnuv_indxs = np.where(x_uv >= 5.9)
+        if len(fnuv_indxs[0]) > 0:
+            y = x_uv[fnuv_indxs] - 5.9
+            exvebv_uv[fnuv_indxs] += C4 * (0.5392 * (y ** 2) + 0.05644 * (y ** 3))
 
-    # FM90 model and values
-    fm90_model = FM90(C1=C1, C2=C2, C3=C3, C4=C4, xo=xo, gamma=gamma)
-    # evaluate model and get results in A(x)/A(V)
-    axav_fm90 = fm90_model(xuv / u.micron) / Rv + 1.0
+        # convert from E(x-V)/E(B-V) to A(x)/A(V)
+        axav[uv_indxs] = exvebv_uv / Rv + 1.0
 
-    # save spline points
-    y_splineval_uv = axav_fm90[0:2]
+    # Optical/NIR region: use interpolation
+    if len(opt_indxs[0]) > 0:
+        x_opt = x[opt_indxs]
+        
+        # interpolate the optical/NIR A(x)/A(V) curve
+        f_interp = interpolate.interp1d(optnir_axav_x, optnir_axav_y,
+                                       kind='linear', bounds_error=True)
+        axav[opt_indxs] = f_interp(x_opt)
 
-    # ingore the spline points
-    if len(indxs_uv) > 0:
-        axav[indxs_uv] = axav_fm90[2:]
-
-    # **Optical Portion**
-    #   using cubic spline anchored in UV, optical, and IR
-
-    # optical/NIR points in input x
-    indxs_opir, = np.where(x < x_cutval_uv)
-
-    if len(indxs_opir) > 0:
-        # spline points
-        x_splineval_optir = optnir_axav_x
-
-        # determine optical/IR values at spline points
-        y_splineval_optir = optnir_axav_y
-
-        # add in zero extinction at infinite wavelength
-        x_splineval_optir = np.insert(x_splineval_optir, 0, 0.0)
-        y_splineval_optir = np.insert(y_splineval_optir, 0, 0.0)
-
-        spline_x = np.concatenate([x_splineval_optir, x_splineval_uv])
-        spline_y = np.concatenate([y_splineval_optir, y_splineval_uv])
-        spline_rep = interpolate.splrep(spline_x, spline_y)
-        axav[indxs_opir] = interpolate.splev(x[indxs_opir], spline_rep, der=0)
-
-    # return A(x)/A(V)
     return axav
 
 
