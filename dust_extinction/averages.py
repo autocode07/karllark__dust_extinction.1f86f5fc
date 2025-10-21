@@ -318,33 +318,15 @@ class G03_SMCBar(BaseExtModel):
         ValueError
            Input x values outside of defined range
         """
-        C1 = -4.959
-        C2 = 2.264
-        C3 = 0.389
-        C4 = 0.461
-        xo = 4.6
-        gamma = 1.0
+        x = _get_x_in_wavenumbers(in_x)
 
-        optnir_axav_x = 1.0 / np.array([2.198, 1.65, 1.25, 0.81, 0.65, 0.55, 0.44, 0.37])
-        # values at 2.198 and 1.25 changed to provide smooth interpolation
-        # as noted in Gordon et al. (2016, ApJ, 826, 104)
-        optnir_axav_y = [0.11, 0.169, 0.25, 0.567, 0.801, 1.00, 1.374, 1.672]
+        # check that the wavenumbers are within the defined range
+        _test_valid_x_range(x, self.x_range, self.__class__.__name__)
 
-        # return A(x)/A(V)
-        return _curve_F99_method(
-            in_x,
-            self.Rv,
-            C1,
-            C2,
-            C3,
-            C4,
-            xo,
-            gamma,
-            optnir_axav_x,
-            optnir_axav_y,
-            self.x_range,
-            self.__class__.__name__,
-        )
+        # define the function allowing for spline interpolation
+        f = interp1d(self.obsdata_x, self.obsdata_axav)
+
+        return f(x)
 
 
 class G03_LMCAvg(BaseExtModel):
