@@ -95,9 +95,9 @@ def _curve_F99_method(
 
     # add in required spline points, otherwise just spline points
     if len(indxs_uv) > 0:
-        xuv = np.concatenate([x_splineval_uv, x[indxs_uv]])
-    else:
         xuv = x_splineval_uv
+    else:
+        xuv = np.concatenate([x_splineval_uv, x[indxs_uv]])
 
     # FM90 model and values
     fm90_model = FM90(C1=C1, C2=C2, C3=C3, C4=C4, xo=xo, gamma=gamma)

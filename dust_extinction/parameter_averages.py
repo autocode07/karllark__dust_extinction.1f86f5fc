@@ -223,57 +223,8 @@ class O94(BaseExtRvModel):
         ValueError
            Input x values outside of defined range
         """
-        x = _get_x_in_wavenumbers(in_x)
-
-        # check that the wavenumbers are within the defined range
-        _test_valid_x_range(x, x_range_O94, "O94")
-
-        # setup the a & b coefficient vectors
-        n_x = len(x)
-        a = np.zeros(n_x)
-        b = np.zeros(n_x)
-
-        # define the ranges
-        ir_indxs = np.where(np.logical_and(0.3 <= x, x < 1.1))
-        opt_indxs = np.where(np.logical_and(1.1 <= x, x < 3.3))
-        nuv_indxs = np.where(np.logical_and(3.3 <= x, x <= 8.0))
-        fnuv_indxs = np.where(np.logical_and(5.9 <= x, x <= 8))
-        fuv_indxs = np.where(np.logical_and(8 < x, x <= 10))
-
-        # Infrared
-        y = x[ir_indxs] ** 1.61
-        a[ir_indxs] = 0.574 * y
-        b[ir_indxs] = -0.527 * y
-
-        # NIR/optical
-        y = x[opt_indxs] - 1.82
-        a[opt_indxs] = np.polyval(
-            (-0.505, 1.647, -0.827, -1.718, 1.137, 0.701, -0.609, 0.104, 1), y
-        )
-        b[opt_indxs] = np.polyval(
-            (3.347, -10.805, 5.491, 11.102, -7.985, -3.989, 2.908, 1.952, 0), y
-        )
-
-        # NUV
-        a[nuv_indxs] = (
-            1.752 - 0.316 * x[nuv_indxs] - 0.104 / ((x[nuv_indxs] - 4.67) ** 2 + 0.341)
-        )
-        b[nuv_indxs] = (
-            -3.09 + 1.825 * x[nuv_indxs] + 1.206 / ((x[nuv_indxs] - 4.62) ** 2 + 0.263)
-        )
-
-        # far-NUV
-        y = x[fnuv_indxs] - 5.9
-        a[fnuv_indxs] += -0.04473 * (y ** 2) - 0.009779 * (y ** 3)
-        b[fnuv_indxs] += 0.2130 * (y ** 2) + 0.1207 * (y ** 3)
-
-        # FUV
-        y = x[fuv_indxs] - 8.0
-        a[fuv_indxs] = np.polyval((-0.070, 0.137, -0.628, -1.073), y)
-        b[fuv_indxs] = np.polyval((0.374, -0.42, 4.257, 13.67), y)
-
-        # return A(x)/A(V)
-        return a + b / Rv
+        """TODO: Implement this function"""
+        pass
 
 
 class F99(BaseExtRvModel):
@@ -820,6 +771,55 @@ class M14(BaseExtRvModel):
         fig, ax = plt.subplots()
 
         # temp model to get the correct x range
+class M14(BaseExtRvModel):
+    """
+    Maiz Apellaniz et al (2014) Milky Way & LMC R(V) dependent model
+
+    Parameters
+    ----------
+    R5495: float
+        R5495 = A(5485)/E(4405-5495)
+        Spectral equivalent to photometric R(V),
+        standard value is 3.1
+
+    Raises
+    ------
+    InputParameterError
+       Input Rv values outside of defined range
+
+    Notes
+    -----
+    M14 R5485-dependent model
+
+    From Maiz Apellaniz et al. (2014, A&A, 564, 63),
+    following structure of IDL code provided in paper appendix
+
+    The published UV extinction curve is identical to Clayton, Cardelli,
+    and Mathis (1989, CCM). Forcing the optical section to match
+    smoothly with CCM introduces a non-physical feature at high
+    values of R5495 around 3.9 inverse microns; see section 5 in
+    Maiz Apellaniz et al. (2014) for more discussion.  For
+    that reason, we provide the M14 model only through 3.3 inverse
+    microns, the limit of the optical in CCM.
+
+    R5495 = A(5485)/E(4405-5495)
+    Spectral equivalent to photometric R(V),
+    standard value is 3.1
+
+    Example showing M14 curves for a range of R5495 values.
+
+    .. plot::
+        :include-source:
+
+        import numpy as np
+        import matplotlib.pyplot as plt
+        import astropy.units as u
+
+        from dust_extinction.parameter_averages import M14
+
+        fig, ax = plt.subplots()
+
+        # temp model to get the correct x range
         text_model = M14()
 
         # generate the curves and plot them
@@ -831,13 +831,12 @@ class M14(BaseExtRvModel):
            ext_model = M14(Rv=cur_Rv)
            ax.plot(x,ext_model(x),label='R(V) = ' + str(cur_Rv))
 
-        ax.set_xlabel(r'$x$ [$\mu m^{-1}$]')
+        ax.set_xlabel(r'$x$ [$\\mu m^{-1}$]')
         ax.set_ylabel(r'$A(x)/A(V)$')
 
         ax.legend(loc='best')
         plt.show()
     """
-
     Rv_range = [2.0, 6.0]
     x_range = x_range_M14
 
@@ -863,161 +862,8 @@ class M14(BaseExtRvModel):
         ValueError
            Input x values outside of defined range
         """
-        x = _get_x_in_wavenumbers(in_x)
-
-        # check that the wavenumbers are within the defined range
-        _test_valid_x_range(x, self.x_range, self.__class__.__name__)
-
-        # just in case someone calls evaluate explicitly
-        Rv = np.atleast_1d(Rv)
-
-        # ensure Rv is a single element, not numpy array
-        Rv = Rv[0]
-
-        # Infrared
-        ai = 0.574 * x ** 1.61
-        bi = -0.527 * x ** 1.61
-
-        # Optical
-        x1 = np.array([1.0])
-        xi1 = x1[0]
-        x2 = np.array([1.15, 1.81984, 2.1, 2.27015, 2.7])
-        x3 = np.array([3.5, 3.9, 4.0, 4.1, 4.2])
-        xi3 = x3[-1]
-
-        a1v = 0.574 * x1 ** 1.61
-        a1d = 0.574 * 1.61 * xi1 ** 0.61
-        b1v = -0.527 * x1 ** 1.61
-        b1d = -0.527 * 1.61 * xi1 ** 0.61
-
-        a2v = (
-            1
-            + 0.17699 * (x2 - 1.82)
-            - 0.50447 * (x2 - 1.82) ** 2
-            - 0.02427 * (x2 - 1.82) ** 3
-            + 0.72085 * (x2 - 1.82) ** 4
-            + 0.01979 * (x2 - 1.82) ** 5
-            - 0.77530 * (x2 - 1.82) ** 6
-            + 0.32999 * (x2 - 1.82) ** 7
-            + np.array([0.0, 0.0, -0.011, 0.0, 0.0])
-        )
-        b2v = (
-            1.41338 * (x2 - 1.82)
-            + 2.28305 * (x2 - 1.82) ** 2
-            + 1.07233 * (x2 - 1.82) ** 3
-            - 5.38434 * (x2 - 1.82) ** 4
-            - 0.62251 * (x2 - 1.82) ** 5
-            + 5.30260 * (x2 - 1.82) ** 6
-            - 2.09002 * (x2 - 1.82) ** 7
-            + np.array([0.0, 0.0, +0.091, 0.0, 0.0])
-        )
-
-        a3v = (
-            1.752
-            - 0.316 * x3
-            - 0.104 / ((x3 - 4.67) ** 2 + 0.341)
-            + np.array([0.442, 0.341, 0.130, 0.020, 0.000])
-        )
-        a3d = -0.316 + 0.104 * 2.0 * (xi3 - 4.67) / ((xi3 - 4.67) ** 2 + 0.341) ** 2
-        b3v = (
-            -3.090
-            + 1.825 * x3
-            + 1.206 / ((x3 - 4.62) ** 2 + 0.263)
-            - np.array([1.256, 1.021, 0.416, 0.064, 0.000])
-        )
-        b3d = 1.825 - 1.206 * 2 * (xi3 - 4.62) / ((xi3 - 4.62) ** 2 + 0.263) ** 2
-
-        xn = np.concatenate((x1, x2, x3))
-        anv = np.concatenate((a1v, a2v, a3v))
-        bnv = np.concatenate((b1v, b2v, b3v))
-
-        a_spl = interpolate.CubicSpline(xn, anv, bc_type=((1, a1d), (1, a3d)))
-        b_spl = interpolate.CubicSpline(xn, bnv, bc_type=((1, b1d), (1, b3d)))
-
-        av = a_spl(x)
-        bv = b_spl(x)
-
-        # UV extinction curve in the paper repeats CCM. Forcing the
-        # optical section to match smoothly with CCM introduces a
-        # non-physical feature at high values of R5495 at x = 3.9
-        # inverse microns.  This class does not provide the UV curve,
-        # but the code that would calculate it is included below for
-        # completeness.
-
-        # Ultraviolet
-        # y = x - 5.9
-        # fa = np.zeros(x.size)
-        #      + (-0.04473*y**2 - 0.009779*y**3)*((x<8)&(x>5.9))
-        # fb = np.zeros(x.size) + ( 0.2130*y**2 + 0.1207*y**3)*((x<8)&(x>5.9))
-
-        # au = 1.752 - 0.316*x - 0.104/((x-4.67)**2 + 0.341) + fa
-        # bu = -3.090 + 1.825*x + 1.206/((x-4.62)**2 + 0.263) + fb
-
-        # Far ultraviolet
-        # y = x - 8.0
-        # af = -1.073 - 0.628*y + 0.137*y**2 - 0.070*y**3
-        # bf = 13.670 + 4.257*y - 0.420*y**2 + 0.374*y**3
-
-        # Final result
-        # a = (ai*(x<xi1) + av*((x>xi1) & (x<xi3))
-        #         + au*((x>xi3)&(x<8.0)) + af*(x>8.0))
-        # b = (bi*(x<xi1) + bv*((x>xi1) & (x<xi3))
-        #         + bu*((x>xi3)&(x<8.0)) + bf*(x>8.0))
-
-        # Final result
-        a = ai * (x < xi1) + av * ((x >= xi1) & (x < xi3))
-        b = bi * (x < xi1) + bv * ((x >= xi1) & (x < xi3))
-
-        return a + b / Rv
-
-
-class G16(BaseExtRvAfAModel):
-    r"""
-    Gordon et al (2016) Milky Way, LMC, & SMC R(V) and f_A dependent model
-
-    Mixture model between the F99 R(V) dependent model (component A)
-    and the G03_SMCBar model (component B)
-
-    Parameters
-    ----------
-    RvA: float
-         R_A(V) = A(V)/E(B-V) = total-to-selective extinction
-         R(V) of the A component
-
-    fA: float
-        f_A is the mixture coefficent between the R(V)
-
-    Raises
-    ------
-    InputParameterError
-       Input RvA values outside of defined range
-       Input fA values outside of defined range
-
-    Notes
-    -----
-    From Gordon et al. (2016, ApJ, 826, 104)
-
-    Example showing G16 curves for a range of R_A(V) values
-    and f_A values.
-
-    .. plot::
-        :include-source:
-
-        import numpy as np
-        import matplotlib.pyplot as plt
-        import astropy.units as u
-
-        from dust_extinction.parameter_averages import G16
-
-        fig, ax = plt.subplots()
-
-        # temp model to get the correct x range
-        text_model = G16()
-
-        # generate the curves and plot them
-        x = np.arange(text_model.x_range[0],
-                      text_model.x_range[1],0.1)/u.micron
-
+        """TODO: Implement this function"""
+        pass
         Rvs = ['2.0','3.0','4.0','5.0','6.0']
         for cur_Rv in Rvs:
            ext_model = G16(RvA=cur_Rv, fA=1.0)

@@ -31,33 +31,8 @@ class D03_Base(BaseExtModel):
     x_range = [1e-4, 1e4]
 
     def __init__(self, filename, **kwargs):
-
-        # get the tabulated information
-        data_path = pkg_resources.resource_filename("dust_extinction", "data/")
-
-        a = Table.read(
-            data_path + filename,
-            format="ascii.fixed_width",
-            header_start=None,
-            data_start=67,
-            names=("wave", "albedo", "g", "cext"),
-            col_starts=(0, 12, 19, 26),
-            col_ends=(11, 18, 25, 35),
-        )
-
-        self.obsdata_x = 1.0 / a["wave"].data
-
-        # normalized by wavelength closest to V band
-        sindxs = np.argsort(np.absolute(self.obsdata_x - 1.0 / 0.55))
-
-        # ext is A(lambda)/A(K)
-        # A(K)/A(V) = 0.112 (F19, R(V) = 3.1)
-        self.obsdata_axav = a["cext"].data / a["cext"].data[sindxs[0]]
-
-        # accuracy of the observed data based on published table
-        self.obsdata_tolerance = 1e-6
-
-        super().__init__(**kwargs)
+        """TODO: Implement this function"""
+        pass
 
     def evaluate(self, in_x):
         """
