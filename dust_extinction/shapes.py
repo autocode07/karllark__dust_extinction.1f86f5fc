@@ -84,25 +84,17 @@ def _curve_F99_method(
     # initialize extinction curve storage
     axav = np.zeros(len(x))
 
-    # x value above which FM90 parametrization used
-    x_cutval_uv = 10000.0 / 2700.0
-
     # required UV points for spline interpolation
     x_splineval_uv = 10000.0 / np.array([2700.0, 2600.0])
-
-    # UV points in input x
-    indxs_uv, = np.where(x >= x_cutval_uv)
 
     # add in required spline points, otherwise just spline points
     if len(indxs_uv) > 0:
         xuv = np.concatenate([x_splineval_uv, x[indxs_uv]])
     else:
-        xuv = x_splineval_uv
+        pass
 
     # FM90 model and values
     fm90_model = FM90(C1=C1, C2=C2, C3=C3, C4=C4, xo=xo, gamma=gamma)
-    # evaluate model and get results in A(x)/A(V)
-    axav_fm90 = fm90_model(xuv / u.micron) / Rv + 1.0
 
     # save spline points
     y_splineval_uv = axav_fm90[0:2]
@@ -126,7 +118,6 @@ def _curve_F99_method(
 
         # add in zero extinction at infinite wavelength
         x_splineval_optir = np.insert(x_splineval_optir, 0, 0.0)
-        y_splineval_optir = np.insert(y_splineval_optir, 0, 0.0)
 
         spline_x = np.concatenate([x_splineval_optir, x_splineval_uv])
         spline_y = np.concatenate([y_splineval_optir, y_splineval_uv])
